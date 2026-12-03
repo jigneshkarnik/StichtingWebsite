@@ -33,8 +33,26 @@
         }
 
         @media print {
-            body { background-color: #ffffff; }
-            .page { margin: 0; box-shadow: none; page-break-after: always; }
+            html, body { 
+                background-color: #ffffff;
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+                overflow: hidden;
+            }
+            .page { 
+                margin: 0; 
+                box-shadow: none; 
+                page-break-after: always; 
+                padding: 0;
+                width: 297mm;
+                height: 210mm;
+                overflow: hidden;
+            }
+            .logo-badge { box-shadow: none; }
+            .site-url { display: none; }
+            * { box-shadow: none !important; }
         }
 
         .page {
