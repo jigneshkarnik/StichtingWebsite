@@ -676,6 +676,8 @@
             }
         }
     </style>
+    <!-- Load html2pdf library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 </head>
 <body>
 
@@ -977,7 +979,7 @@
     <script>
         /**
          * PDF Generation for SSS Photobook
-         * Uses puppeteer and pdf-lib via the make_pdf.js utility
+         * Uses html2pdf library with improved image loading
          */
         
         document.getElementById('printPdfBtn').addEventListener('click', async function() {
@@ -990,54 +992,8 @@
                 btn.classList.add('pdf-button-loading');
                 btn.innerHTML = '<span>🔄</span><span>Generating...</span>';
                 
-                // Get the HTML content
-                const htmlContent = document.documentElement.outerHTML;
-                
-                // Create a blob from the HTML
-                const blob = new Blob([htmlContent], { type: 'text/html' });
-                const htmlUrl = URL.createObjectURL(blob);
-                
-                // For client-side PDF generation, we use html2pdf library
-                // If available, or fall back to server-side via API
-                if (typeof html2pdf !== 'undefined') {
-                    // Using html2pdf.js if available
-                    const element = document.body;
-                    const opt = {
-                        margin: 10,
-                        filename: 'SSS-Photobook.pdf',
-                        image: { type: 'jpeg', quality: 0.98 },
-                        html2canvas: { scale: 2 },
-                        jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
-                    };
-                    await html2pdf().set(opt).from(element).save();
-                } else {
-                    // Fallback: Send to server for processing via make_pdf.sh
-                    const formData = new FormData();
-                    formData.append('html', htmlUrl);
-                    
-                    const response = await fetch('/api/generate-pdf', {
-                        method: 'POST',
-                        body: formData
-                    });
-                    
-                    if (response.ok) {
-                        const pdfBlob = await response.blob();
-                        const pdfUrl = URL.createObjectURL(pdfBlob);
-                        
-                        // Create download link
-                        const link = document.createElement('a');
-                        link.href = pdfUrl;
-                        link.download = `SSS-Photobook-${new Date().toISOString().split('T')[0]}.pdf`;
-                        document.body.appendChild(link);
-                        link.click();
-                        document.body.removeChild(link);
-                        URL.revokeObjectURL(pdfUrl);
-                    } else {
-                        // If server endpoint not available, try html2pdf as fallback
-                        console.log('Server PDF generation not available, loading html2pdf library...');
-                        loadHtml2PdfAndGenerate();
-                    }
-                }
+                // Wait for all images to load before generating PDF
+                await waitForImagesAndGeneratePDF();
                 
                 // Show success message
                 btn.classList.remove('pdf-button-loading');
@@ -1055,36 +1011,69 @@
                     btn.innerHTML = originalContent;
                     btn.disabled = false;
                 }, 2000);
-                alert('Error generating PDF. Please try again.');
+                alert('Error generating PDF. Please try again. Error: ' + error.message);
             }
         });
         
         /**
-         * Load html2pdf library dynamically as fallback
+         * Wait for all images to load, then generate PDF
          */
-        function loadHtml2PdfAndGenerate() {
-            const script = document.createElement('script');
-            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
-            script.onload = () => {
-                const element = document.body;
-                const opt = {
-                    margin: 5,
-                    filename: `SSS-Photobook-${new Date().toISOString().split('T')[0]}.pdf`,
-                    image: { type: 'jpeg', quality: 0.98 },
-                    html2canvas: { scale: 2 },
-                    jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
-                };
-                html2pdf().set(opt).from(element).save();
-                
-                const btn = document.getElementById('printPdfBtn');
-                btn.classList.remove('pdf-button-loading');
-                btn.innerHTML = '<span>✅</span><span>PDF Downloaded!</span>';
-                setTimeout(() => {
-                    btn.innerHTML = '<span>📥</span><span>Print PDF</span>';
-                    btn.disabled = false;
-                }, 2000);
+        async function waitForImagesAndGeneratePDF() {
+            // Load html2pdf library if not already loaded
+            if (typeof html2pdf === 'undefined') {
+                await loadHtml2PdfLibrary();
+            }
+            
+            // Get all images on the page
+            const images = document.querySelectorAll('img');
+            const imagePromises = Array.from(images).map(img => {
+                return new Promise((resolve) => {
+                    if (img.complete) {
+                        resolve();
+                    } else {
+                        img.onload = resolve;
+                        img.onerror = resolve; // Resolve even if image fails to load
+                        // Set timeout to prevent waiting forever
+                        setTimeout(resolve, 5000);
+                    }
+                });
+            });
+            
+            // Wait for all images to load (max 10 seconds)
+            await Promise.race([
+                Promise.all(imagePromises),
+                new Promise(resolve => setTimeout(resolve, 10000))
+            ]);
+            
+            // Generate PDF with improved settings
+            const element = document.body;
+            const opt = {
+                margin: [5, 5, 5, 5],
+                filename: `SSS-Photobook-${new Date().toISOString().split('T')[0]}.pdf`,
+                image: { type: 'jpeg', quality: 0.95 },
+                html2canvas: { 
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: '#ffffff'
+                },
+                jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
             };
-            document.head.appendChild(script);
+            
+            return html2pdf().set(opt).from(element).save();
+        }
+        
+        /**
+         * Load html2pdf library dynamically
+         */
+        function loadHtml2PdfLibrary() {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
         }
     </script>
 
