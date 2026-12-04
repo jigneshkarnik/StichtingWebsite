@@ -28,13 +28,35 @@
         }
 
         @page {
-            size: A4 landscape;
+            size: auto;
             margin: 0;
         }
 
         @media print {
-            body { background-color: #ffffff; }
-            .page { margin: 0; box-shadow: none; page-break-after: always; }
+            html, body { 
+                background-color: #ffffff;
+                width: 100%;
+                height: auto;
+                margin: 0;
+                padding: 0;
+                overflow: visible;
+            }
+            .page { 
+                margin: 0; 
+                box-shadow: none; 
+                page-break-after: always; 
+                padding: 0;
+                width: 100%;
+                overflow: visible;
+            }
+            .cover-page {
+                justify-content: flex-start;
+                padding: 0;
+                gap: 0;
+            }
+            .logo-badge { box-shadow: none !important; }
+            .site-url { display: none !important; }
+            * { box-shadow: none !important; }
         }
 
         .page {
@@ -46,7 +68,6 @@
             flex-direction: column;
             position: relative;
             box-shadow: 0 0 20px rgba(0,0,0,0.3);
-            overflow: hidden;
             page-break-after: always;
         }
 
@@ -978,6 +999,7 @@
 
 </body>
 </html>
+
 
 
 
