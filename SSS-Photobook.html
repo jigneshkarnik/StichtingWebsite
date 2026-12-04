@@ -33,8 +33,22 @@
         }
 
         @media print {
-            body { background-color: #ffffff; }
-            .page { margin: 0; box-shadow: none; page-break-after: always; }
+            html, body { background-color: #ffffff; margin: 0 !important; padding: 0 !important; }
+            .page {
+                margin: 0 !important;
+                box-shadow: none !important;
+                width: 297mm !important;
+                height: 210mm !important;
+                break-after: page;
+                page-break-after: always;
+            }
+            /* Shadows and blur filters rasterize into gray boxes in the PDF */
+            *, *::before, *::after {
+                box-shadow: none !important;
+                text-shadow: none !important;
+                filter: none !important;
+                backdrop-filter: none !important;
+            }
         }
 
         .page {
@@ -978,6 +992,7 @@
 
 </body>
 </html>
+
 
 
 
